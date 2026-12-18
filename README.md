@@ -32,6 +32,20 @@ npm run local          # http://localhost:3100
 
 `api/local-profile.js`와 연구 산출물 대시보드(`api/research-run.js`)는 로컬 전용입니다. `LOCAL_DEV=1`과 `LOCAL_RESEARCH_DASHBOARD=1`을 함께 줄 때만 응답하며 기본값은 꺼짐입니다.
 
+## 실행 화면
+
+가상 연구자 A의 프로필로 1단계부터 7단계까지 실제로 실행한 화면입니다(2026-12-18, 모델 gpt-4.1-mini). ZEUS 보유 통계는 넣지 않았으므로 장비 추천에는 "ZEUS 실재 확인 불가"가 표시됩니다.
+
+| 단계 | 화면 |
+|---|---|
+| 1. 프로필 | ![프로필](docs/screenshots/01-profile.png) |
+| 2. 아이디어 — 후보 중 하나를 사용자가 고른다 | ![아이디어](docs/screenshots/02-idea.png) |
+| 3. 실험설계 | ![실험설계](docs/screenshots/03-design.png) |
+| 4. 장비추천 | ![장비추천](docs/screenshots/04-equipment.png) |
+| 5. ZEUS 지도 — 장비별 ZEUS 검색 링크 | ![ZEUS 지도](docs/screenshots/05-zeus.png) |
+| 6. 연구계획서 | ![연구계획서](docs/screenshots/06-plan.png) |
+| 7. AI 심사 — 세 번 심사하고 총점이 가장 높은 판본을 고른다 | ![AI 심사](docs/screenshots/07-review.png) |
+
 ## 테스트
 
 자동 테스트 641개가 모두 통과합니다(`npm test`, 2026-12-18 실측).
@@ -50,8 +64,6 @@ npm run local          # http://localhost:3100
 | 지향 | 소재 AI |
 
 이 프로필은 `examples/virtual-researcher-a.json`에 있습니다. 1단계 화면의 「프로필 JSON 가져오기」에 붙여 넣으면 AI 호출 없이 불러옵니다.
-
-![가상 연구자 A를 불러온 프로필 화면](docs/screenshots/01-profile.png)
 
 장비 매칭 테스트에 나오는 TEM 같은 장비 이름과 대수는 장비 유형을 찾는 기능을 시험하기 위한 일반 예시입니다.
 
