@@ -1,0 +1,32 @@
+{
+  "summary": "유기 반도체 박막의 광학 특성을 PL 분광으로 분석해 온 박사후연구원입니다. 박막 결함과 발광 효율의 관계를 정량화하는 연구를 해 왔고, 측정 데이터 분석에 머신러닝을 접목하는 소재 AI 연구로 넓히려 합니다. (이 저장소의 예시용 가상 인물)",
+  "expertise": ["유기 반도체 박막", "광학 특성 분석", "PL 분광"],
+  "skills": ["PL 분광", "AFM", "XRD", "Python 데이터 분석"],
+  "interests": ["소재 AI", "분광 데이터 자동 분석"],
+  "aspiration": "분광 측정 데이터를 머신러닝으로 해석해 박막 공정 조건을 빠르게 찾는 소재 AI 연구",
+  "expertise_tier": [
+    { "skill": "PL 분광", "level": "주력", "evidence": "4년, 측정·분석 전담" },
+    { "skill": "AFM 표면 분석", "level": "주력", "evidence": "박막 표면 거칠기 측정" },
+    { "skill": "XRD", "level": "확장", "evidence": "결정성 확인 보조" },
+    { "skill": "머신러닝", "level": "개념학습", "evidence": "온라인 강의 수강" }
+  ],
+  "history": {
+    "education": [{ "degree": "박사 · 가상대학교 재료공학과" }],
+    "career": [{ "title": "한빛소재연구소 박사후연구원 (가상 기관)" }]
+  },
+  "achievements": {
+    "papers": [
+      { "title": "유기 반도체 박막 결함 제어" },
+      { "title": "용액공정 유기 박막의 발광 효율 향상" },
+      { "title": "PL 스펙트럼 기반 박막 결함 밀도 추정" }
+    ],
+    "patents": [],
+    "awards": [],
+    "projects": [{ "title": "유기 박막 광학 특성 평가 (가상 과제)" }]
+  },
+  "equipment_experience": [
+    { "name": "PL 분광 시스템 구축·운영" },
+    { "name": "AFM 측정" }
+  ],
+  "_meta": { "sources": ["examples/virtual-researcher-a.json"], "uncertain": [] }
+}

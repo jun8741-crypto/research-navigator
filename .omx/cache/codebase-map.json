@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "worktreeRoot": "/Users/junhee_johnny/workspaces/job/research-navigator-public",
+  "gitDir": "/Users/junhee_johnny/workspaces/job/research-navigator-public/.git",
+  "indexMtimeMs": 1797577893299.802,
+  "indexSize": 17966,
+  "map": "  src/: orchestrator\n  src/adapters/: detectRunArtifact, fromRunDesign, fromRunEquipment, fromRunIdea, fromRunPlan, fromRunProfile, fromRunReview\n  src/agents/: designAgent, domainReviewAgent, equipmentAgent, evaluationStage, ideaAgent, paperAgent, planAgent, profileAgent, registry, reviewAgent\n  src/ai/: buildDesignPrompt, buildDomainReviewPrompt, buildEquipmentPrompt, buildIdeaPrompt, buildPaperPrompt, buildPlanPrompt, buildPrompt, buildReviewPrompt, buildRevisePrompt, modelPolicy\n  src/design/: designSchema, parseDesignResponse\n  src/docs/: truncateDocs\n  src/domain/: buildDomainPersona, detectDomain, parseDomainReview\n  src/equipment/: equipmentSchema, parseEquipmentResponse\n  src/idea/: ideaSchema, parseIdeasResponse\n  src/m6/: paperSchema, parsePaperResponse\n  src/m7/: acceptRevision, loopDriver, mergeReviews, parsePlanResponse, parseReviewResponse, pickBestVersion, planSchema, reviewLoop, reviewSchema, rubric\n  src/net/: appKeyFetch\n  src/parse/: detect, extractText\n  src/pro...",
+  "createdAt": "2026-12-18T07:12:54.645Z"
+}

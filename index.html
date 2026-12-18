@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>연구 내비게이터</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css"
+        integrity="sha384-1WPwPzrT39Q3uXVY1qOrNSiFcW7oxY0Xf5CZYw4D3j1EuApQlY8DzzfQw0tySMyG"
+        crossorigin="anonymous">
+  <!-- 디스플레이용 한글 명조(학술/저널 톤) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+  <!-- 외부 파서 (CDN 전역) — Subresource Integrity로 CDN 손상 방어 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+          integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ=="
+          crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+          integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA=="
+          crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
+          integrity="sha512-sG5Q7boJL+ft/weuz6Mmi9XBD+bEzE9AI2FMP4YMFxp3FpTFUQSQQm5K5cSgJCyed6bWs3W8f8h0lp36lHXhQA=="
+          crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+        integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=="
+        crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+          integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="
+          crossorigin="anonymous"></script>
+  <style>
+    :root{
+      --ink:#1d2a44; --ink-2:#2c3a56; --wine:#7b2034; --brass:#b08d3a;
+      --paper:#faf8f3; --paper-2:#f3eee2; --paper-3:#ece5d5;
+      --line:#e6e0d4; --muted:#8a8473;
+      --shadow-sm:0 1px 2px rgba(29,42,68,.05), 0 2px 8px rgba(29,42,68,.05);
+      --shadow-md:0 6px 22px rgba(29,42,68,.10), 0 1px 3px rgba(29,42,68,.06);
+      --serif:'Gowun Batang', serif;
+      --sans:'Pretendard', system-ui, sans-serif;
+    }
+    *{ box-sizing:border-box; }
+    /* hidden 속성은 항상 숨김 — display:flex 등 다른 규칙이 [hidden]을 덮는 문제 방지(생성 중 버튼 숨김 보장) */
+    [hidden]{ display:none !important; }
+    html{ scroll-behavior:smooth; }
+    body{
+      font-family:var(--sans); margin:0; color:var(--ink); background:var(--paper);
+      background-image:
+        radial-gradient(circle at 18% 8%, rgba(176,141,58,.045), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(123,32,52,.035), transparent 42%);
+      background-attachment:fixed; -webkit-font-smoothing:antialiased;
+    }
+    .layout{ display:flex; min-height:100vh; }
+
+    /* ── 사이드바 (스텝퍼) ── */
+    .sidebar{
+      width:250px; flex:0 0 250px; background:var(--paper-2);
+      border-right:1px solid var(--line); padding:1.7rem 1.1rem;
+      display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+    }
+    .sidebar h1{
+      font-family:var(--serif); font-size:1.22rem; font-weight:700;
+      margin:.1rem .2rem 1.7rem; letter-spacing:-.01em; line-height:1.3; color:var(--ink);
+    }
+    .sidebar h1 .sub{ display:block; font-family:var(--sans); font-size:.62rem; font-weight:600;
+      letter-spacing:.2em; color:var(--brass); margin-top:.4rem; }
+
+    #nav{ position:relative; }
+    #nav::before{ content:''; position:absolute; left:1.18rem; top:1.3rem; bottom:1.3rem;
+      width:1px; background:var(--line); z-index:0; }
+    .nav-item{
+      position:relative; display:flex; align-items:center; gap:.7rem;
+      padding:.62rem .55rem; border-radius:10px; cursor:pointer; z-index:1;
+      transition:background .18s ease; margin:.12rem 0;
+    }
+    .nav-item .step-num{
+      font-family:var(--serif); font-size:.8rem; font-weight:700; color:var(--muted);
+      width:1.35rem; height:1.35rem; flex:0 0 1.35rem; display:flex; align-items:center; justify-content:center;
+      background:var(--paper-2); border:1px solid var(--line); border-radius:50%; z-index:1;
+      transition:color .18s, background .18s, border-color .18s;
+    }
+    .nav-item .step-label{ font-size:.93rem; }
+    .nav-item .badge{ margin-left:auto; font-size:.8rem; }
+    .nav-item:hover{ background:var(--paper-3); }
+    .nav-item.active{ background:#fff; box-shadow:var(--shadow-sm); }
+    .nav-item.active .step-num{ color:#fff; background:var(--wine); border-color:var(--wine); }
+    .nav-item.active .step-label{ font-weight:600; }
+    .nav-item.disabled{ opacity:.4; cursor:not-allowed; }
+    .badge.running{ animation:pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse{ 50%{ opacity:.25; } }
+    .run-all{ margin-top:1.5rem; }
+    .local-monitor-link{ margin:.75rem .2rem 0; font-size:.78rem; }
+    .local-monitor-link a{ color:var(--wine); text-decoration:none; font-weight:600; }
+    .local-monitor-link a:hover{ text-decoration:underline; }
+
+    /* ── 메인 ── */
+    .main{ flex:1; padding:2.6rem 3rem; max-width:940px; }
+    .stage{ animation:rise .42s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes rise{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+    h2{
+      font-family:var(--serif); font-weight:700; font-size:1.95rem; letter-spacing:-.02em;
+      color:var(--ink); margin:0 0 1.5rem; line-height:1.25;
+    }
+    h2::before{ content:''; display:block; width:36px; height:3px; background:var(--wine);
+      border-radius:2px; margin-bottom:.75rem; }
+    h3{ font-family:var(--serif); font-weight:700; font-size:1.22rem; color:var(--ink); margin:1.4rem 0 .6rem; }
+    section{ margin:1.4rem 0; }
+
+    /* 드롭존 */
+    .drop{ border:1.5px dashed var(--brass); border-radius:14px; padding:2.6rem 1.5rem;
+      text-align:center; cursor:pointer; background:#fff; color:var(--ink-2); font-size:.95rem;
+      transition:border-color .2s, background .2s; }
+    .drop:hover{ background:#fffdf8; border-color:var(--wine); }
+
+    /* 파일 */
+    .file{ font-size:.9rem; padding:.25rem 0; }
+    .file.skip{ color:var(--wine); }
+    .file-toggle{ background:none; color:var(--ink); border:0; cursor:pointer; padding:0 .3rem 0 0; font-size:.9rem; box-shadow:none; }
+    .file-toggle:hover{ transform:none; }
+    .file-body{ background:#fff; border:1px solid var(--line); border-radius:8px; padding:.6rem;
+      margin:.3rem 0 .6rem 1.2rem; max-height:240px; overflow:auto; white-space:pre-wrap;
+      font-size:.8rem; color:#444; box-shadow:var(--shadow-sm); }
+    .file-meta{ color:var(--muted); font-size:.75rem; }
+    .uncertain{ background:#fff3cd; padding:.45rem .65rem; border-radius:8px; border-left:3px solid var(--brass); }
+    /* 확인 필요 목록은 길어서 본문을 밀어낸다 — 기본 접어 두고 필요할 때만 펼친다. */
+    .uncertain-fold > summary{ cursor:pointer; color:var(--muted); font-size:.85rem; list-style:none; }
+    .uncertain-fold > summary::-webkit-details-marker{ display:none; }
+    .uncertain-fold > summary::before{ content:'▶ '; }
+    .uncertain-fold[open] > summary::before{ content:'▼ '; }
+    .uncertain-fold > summary:hover{ color:var(--ink); }
+    .uncertain-fold > .uncertain{ margin-top:.5rem; }
+
+    /* 버튼 */
+    button{ background:var(--ink); color:#fff; border:0; padding:.6rem 1.15rem; border-radius:9px;
+      cursor:pointer; font-family:inherit; font-size:.9rem; font-weight:500;
+      transition:transform .12s ease, box-shadow .18s ease, background .18s; box-shadow:var(--shadow-sm); }
+    button:hover{ transform:translateY(-1px); box-shadow:var(--shadow-md); background:var(--ink-2); }
+    button:active{ transform:translateY(0); }
+    button:disabled{ opacity:.38; cursor:not-allowed; transform:none; box-shadow:none; }
+    button.ghost{ background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+    button.ghost:hover{ background:var(--paper-2); border-color:var(--brass); }
+    button.confirm-next{ background:var(--wine); margin-top:1rem; }
+    button.confirm-next:hover{ background:#8f2740; }
+    textarea{ width:100%; min-height:3.6rem; font-family:inherit; padding:.6rem; border:1px solid var(--line);
+      border-radius:8px; background:#fff; font-size:.9rem; resize:vertical; line-height:1.6; }
+    #f_summary::placeholder{ color:var(--wine); opacity:.75; font-size:.85rem; }
+    input[type=text]{ padding:.55rem .75rem; border:1px solid var(--line); border-radius:8px;
+      font-family:inherit; background:#fff; font-size:.9rem; }
+    input[type=text]:focus, textarea:focus{ outline:none; border-color:var(--brass); box-shadow:0 0 0 3px rgba(176,141,58,.13); }
+
+    /* 카드 */
+    #profileView{ margin:.8rem 0; }
+    .result-card p{ line-height:1.7; margin:.45rem 0; }
+    .result-card b{ color:var(--ink); }
+    .chip-row{ display:flex; flex-wrap:wrap; gap:.4rem; }
+    .tag.soft{ background:var(--paper-2); color:var(--ink); border:1px solid var(--line); font-weight:500; font-size:.82rem; }
+    .prog{ font-size:.9rem; margin:0 0 .8rem; color:var(--muted); }
+    .idea-card{ border:1px solid var(--line); border-radius:14px; padding:1.3rem 1.5rem; margin:.8rem 0;
+      background:#fff; box-shadow:var(--shadow-sm); transition:box-shadow .2s, transform .12s; animation:rise .42s both; }
+    .idea-card:hover{ box-shadow:var(--shadow-md); transform:translateY(-2px); }
+    .idea-card h3{ margin-top:0; color:var(--wine); }
+    .idea-card p{ line-height:1.65; margin:.45rem 0; }
+    .idea-card b{ color:var(--ink); }
+    .muted{ color:var(--muted); }
+
+    /* ZEUS */
+    .zeus-map-wrap{ position:relative; height:700px; border:1px solid var(--line); border-radius:14px;
+      overflow:hidden; margin:1.2rem 0; box-shadow:var(--shadow-sm); }
+    #zeusMap{ height:100%; width:100%; }
+    .zeus-equip{ display:flex; align-items:center; gap:.6rem; border:1px solid var(--line); border-radius:12px;
+      padding:.85rem 1.1rem; margin:.55rem 0; background:#fff; box-shadow:var(--shadow-sm); transition:transform .12s, box-shadow .2s; }
+    .zeus-equip:hover{ transform:translateY(-1px); box-shadow:var(--shadow-md); }
+    .zeus-equip a{ margin-left:auto; color:var(--wine); text-decoration:none; font-weight:600; white-space:nowrap; }
+    .zeus-equip a:hover{ text-decoration:underline; }
+    .zeus-equip.zeus-hit{ cursor:pointer; }
+    .zeus-equip.zeus-hit.selected{ border-color:var(--wine); box-shadow:var(--shadow-md); }
+    .zeus-equip .zeus-count{ margin-left:auto; color:var(--muted); font-size:.92rem; white-space:nowrap; }
+
+    /* 스트리밍 중 산문 부분 텍스트 — 생성 완료되면 정식 렌더가 대체 */
+    .stream-live {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: inherit;
+      color: #555;
+      line-height: 1.7;
+      margin: 0;
+      animation: streamPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes streamPulse { 0%,100% { opacity: 0.78; } 50% { opacity: 1; } }
+
+    /* ── 결과물 양식 (실험설계·장비추천 등) ── */
+    .result-card{ border:1px solid var(--line); border-radius:14px; padding:1.6rem 1.8rem;
+      background:#fff; box-shadow:var(--shadow-sm); margin:.6rem 0; }
+    .result-block{ margin:0 0 1.7rem; padding-top:1.5rem; border-top:1px dashed var(--line); }
+    .result-block:first-child{ padding-top:0; border-top:none; }
+    .result-block:last-child{ margin-bottom:0; }
+    .field-label{ display:block; font-family:var(--serif); font-size:1.12rem; font-weight:700;
+      letter-spacing:0; color:#9a7a26; margin-bottom:.8rem; }
+    .tag{ display:inline-block; background:var(--ink); color:#fff; font-size:.78rem; font-weight:600;
+      padding:.28rem .75rem; border-radius:999px; letter-spacing:.02em; }
+    .clean-list{ margin:0; padding-left:1.15rem; }
+    .clean-list li{ line-height:1.72; margin:.35rem 0; }
+    .clean-list li::marker{ color:var(--brass); }
+    .def-list{ margin:0; display:grid; grid-template-columns:max-content 1fr; gap:.8rem 1.1rem; align-items:start; }
+    .def-list > div{ display:contents; }
+    .def-list dt{ font-weight:600; color:var(--wine); font-size:.9rem; line-height:1.68; }
+    .def-list dd{ margin:0; line-height:1.68; font-size:.9rem; }
+    .def-list .stars{ color:var(--brass); letter-spacing:.12em; }
+    .step-list{ margin:.3rem 0 .9rem; padding-left:1.4rem; }
+    .step-list li{ line-height:1.66; margin:.35rem 0; }
+    .step-list li::marker{ color:var(--brass); font-weight:700; }
+
+    /* 장비 카드 */
+    .equip-group{ margin:0 0 1.7rem; padding-top:1.5rem; border-top:1px dashed var(--line); }
+    .equip-group:first-of-type{ padding-top:1.3rem; }
+    .equip-card{ border:1px solid var(--line); border-left:3px solid var(--brass); border-radius:12px;
+      padding:.95rem 1.15rem; margin:.6rem 0; background:#fff; box-shadow:var(--shadow-sm);
+      transition:transform .12s, box-shadow .2s, border-left-color .2s; }
+    .equip-card:hover{ transform:translateY(-2px); box-shadow:var(--shadow-md); border-left-color:var(--wine); }
+    .equip-name{ font-family:var(--serif); font-weight:700; font-size:1.06rem; color:var(--ink); }
+    .equip-purpose{ margin:.4rem 0 .6rem; line-height:1.6; color:var(--ink-2); }
+    .equip-meta{ display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; }
+    .equip-step{ font-size:.74rem; color:var(--muted); font-style:italic; }
+    .meta-badge{ font-size:.76rem; padding:.24rem .58rem; border-radius:7px; line-height:1.45; }
+    .meta-badge.spec{ background:rgba(176,141,58,.13); color:#7a5e16; }
+    .meta-badge.alt{ background:rgba(123,32,52,.09); color:var(--wine); }
+    .meta-badge.essential{ background:rgba(176,141,58,.22); color:#6b5313; font-weight:700; }
+    .meta-badge.zeus{ background:rgba(52,120,86,.14); color:#2b6b4a; }
+    .meta-badge.zeus.zeus-miss{ background:rgba(123,32,52,.09); color:var(--wine); }
+    .equip-required{ margin:.5rem 0 0; font-size:.78rem; color:var(--muted); }
+
+    /* 논문 초안 (제안서) */
+    .paper-section p{ line-height:1.85; margin:.5rem 0; white-space:pre-wrap; }
+    .ref-list{ margin:0; padding-left:1.15rem; }
+    .ref-list li{ line-height:1.7; margin:.45rem 0; }
+    .ref-list li::marker{ color:var(--brass); }
+    .scholar-link{ color:var(--wine); text-decoration:none; font-weight:600; margin-left:.45rem; white-space:nowrap; font-size:.85rem; }
+    .scholar-link:hover{ text-decoration:underline; }
+    .ref-uncertain{ background:rgba(123,32,52,.09); color:var(--wine); font-size:.72rem; padding:.16rem .5rem; border-radius:6px; margin-left:.4rem; }
+
+    @media(max-width:760px){ .main{ padding:1.6rem 1.3rem; } .sidebar{ width:210px; flex-basis:210px; } h2{ font-size:1.55rem; }
+      .def-list{ grid-template-columns:1fr; gap:.2rem 0; } }
+
+    .review-card .review-row { margin: .6rem 0; }
+    .score-bar { background: #eee; border-radius: 4px; height: 8px; margin: .25rem 0; overflow: hidden; }
+    .score-fill { background: #7a1f2b; height: 100%; }
+    .trend-row { display: flex; gap: 1rem; align-items: flex-end; padding: .5rem 0; }
+    .trend-col { display: flex; flex-direction: column; align-items: center; font-size: .8rem; }
+    .trend-bar { width: 28px; background: #b8860b; border-radius: 3px 3px 0 0; }
+    /* 연구계획서 단계: 작성 파트 ↔ 평가 파트 구분 */
+    .plan-part { margin: 1.4rem 0; }
+    .part-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; color: var(--wine);
+      border-bottom: 2px solid var(--wine); padding-bottom: .4rem; margin: 0 0 1rem; }
+    .review-part { border-top: 1px dashed var(--line); padding-top: .6rem; }
+    /* 보조 버튼(재생성·보완·대안·수정) 행 — 다음 버튼(confirm-next)은 각자 별도 블록 컨테이너라 자연히 그 아래(맨 아래)에 옴 */
+    .stage-actions, .plan-secondary { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+    .idea-card button.confirm-next { margin-top: .8rem; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>🧭 연구 내비게이터<span class="sub">RESEARCH NAVIGATOR</span></h1>
+      <nav id="nav"><!-- app.js가 에이전트 목록 렌더 --></nav>
+      <button id="runAllBtn" class="run-all" disabled>▶ 전체 실행</button>
+      <p class="local-monitor-link"><a href="./dashboard.html">로컬 실행 대시보드</a></p>
+    </aside>
+
+    <main class="main">
+      <!-- M1: 프로필 -->
+      <div class="stage" id="stage-profile">
+        <h2>1단계 — 자료 → 프로필</h2>
+        <section>
+          <div class="drop" id="drop">자료를 드래그하거나 클릭해 올리세요 (PDF·xlsx·docx·txt·md)<br><small>프로필 JSON을 올리면 자료로 넣지 않고 바로 불러옵니다</small></div>
+          <input type="file" id="fileInput" multiple hidden>
+          <input type="file" id="dirInput" webkitdirectory hidden>
+          <p><button id="pickFolder" class="ghost">📁 폴더 올리기</button></p>
+          <div id="fileList"></div>
+        </section>
+        <section>
+          <button id="genBtn" disabled>프로필 생성하기</button>
+          <details class="import-box">
+            <summary>프로필 JSON 가져오기 — 외부 도구(Claude Code 등)로 만든 프로필</summary>
+            <textarea id="importText" rows="6" placeholder="프로필 JSON을 붙여넣으세요 (형식은 프로필 확정 화면의 ‘JSON 복사’ 결과와 동일)"></textarea>
+            <input type="file" id="importFile" accept=".json,application/json">
+            <button id="importBtn" class="ghost" type="button">가져오기</button>
+            <button id="loadLocalBtn" class="ghost" type="button" hidden>📂 로컬 profile.json 불러오기</button>
+            <p id="importError" class="uncertain" hidden></p>
+          </details>
+          <span id="status"></span>
+        </section>
+        <section id="profileView" hidden></section>
+      </div>
+
+      <!-- M2: 아이디어 -->
+      <div class="stage" id="stage-idea" hidden>
+        <h2>2단계 — 연구 아이디어</h2>
+        <p>
+          <input type="text" id="ideaDirection" placeholder="관심 방향 한 줄 (선택)">
+          <button id="genIdeasBtn">아이디어 생성</button>
+          <span id="ideaStatus"></span>
+        </p>
+        <div id="ideaList"></div>
+        <div id="ideaActions" hidden>
+          <button id="regenBtn" class="ghost">🔄 다시 제안</button>
+          <button id="narrowBtn" class="ghost">🎯 더 좁혀줘</button>
+          <button id="angleBtn" class="ghost">🔀 다른 각도</button>
+        </div>
+      </div>
+
+      <!-- M3: 실험설계 -->
+      <div class="stage" id="stage-design" hidden>
+        <h2>3단계 — 실험설계</h2>
+        <p><button id="genDesignBtn">실험설계 생성</button> <span id="designStatus"></span></p>
+        <div id="designView"></div>
+        <div id="designActions" class="stage-actions" hidden>
+          <button id="regenDesignBtn" class="ghost">🔄 재생성</button>
+          <button id="refineDesignBtn" class="ghost">✍️ 섹션 보완</button>
+        </div>
+        <div id="designNext"></div>
+      </div>
+
+      <!-- M4: 장비추천 -->
+      <div class="stage" id="stage-equipment" hidden>
+        <h2>4단계 — 장비추천</h2>
+        <p><button id="genEquipBtn">장비 추천</button> <span id="equipStatus"></span></p>
+        <div id="equipView"></div>
+        <div id="equipActions" class="stage-actions" hidden>
+          <button id="regenEquipBtn" class="ghost">🔄 재생성</button>
+          <button id="altEquipBtn" class="ghost">🔁 대안 요청</button>
+        </div>
+        <div id="equipNext"></div>
+      </div>
+
+      <!-- M5: ZEUS 지도 (컨셉 UI + ZEUS 검색 링크) -->
+      <div class="stage" id="stage-zeus" hidden>
+        <h2>5단계 — ZEUS 지도</h2>
+        <p>추천 장비를 국가연구시설장비(ZEUS)에서 찾아보세요. 각 장비를 ZEUS에서 검색해 보유기관·공동활용 정보를 확인할 수 있습니다.</p>
+        <div class="zeus-map-wrap">
+          <div id="zeusMap"></div>
+        </div>
+        <h3>추천 장비</h3>
+        <div id="zeusEquipList"></div>
+      </div>
+
+      <!-- M6: 논문 초안 (연구 제안서) -->
+      <div class="stage" id="stage-paper" hidden>
+        <h2>6단계 — 논문 초안</h2>
+        <p>프로필·아이디어·실험설계·장비를 바탕으로 연구 제안서 초안(서론~초록)을 작성합니다. 실재 문헌만 인용하고, 불확실한 출처는 [출처 확인 필요]로 표시합니다.</p>
+        <p><button id="genPaperBtn">논문 초안 생성</button> <span id="paperStatus"></span></p>
+        <div id="paperView"></div>
+      </div>
+
+      <!-- M7: 연구계획서 (NRF 개인기초 6문항) — 작성 단계 -->
+      <div class="stage" id="stage-plan" hidden>
+        <h2>6단계 — 연구계획서 작성</h2>
+        <p>프로필·아이디어·실험설계·장비를 바탕으로 한국연구재단(NRF) 개인기초 연구계획서(6문항) 초안을 작성합니다. 생성 후 AI 심사위원이 평가지표로 채점·개선하며, 결과는 7단계 AI 심사 평가에서 확인합니다.</p>
+        <p><button id="genPlanBtn">연구계획서 생성</button> <span id="planStatus"></span></p>
+        <div id="planView"></div>
+      </div>
+
+      <!-- 07: AI 심사 평가 (연구계획서 심사 결과 — view 단계) -->
+      <div class="stage" id="stage-evaluation" hidden>
+        <h2>7단계 — AI 심사 평가</h2>
+        <p>작성한 연구계획서를 NRF 개인기초 평가지표(창의성·도전성·융합성 50점 등)로 AI 심사위원이 채점하고, 약점을 개선해 총점을 끌어올린 결과입니다.</p>
+        <p id="evaluationStatus" class="prog"></p>
+        <div id="evaluationView"></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

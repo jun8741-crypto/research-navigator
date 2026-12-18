@@ -1,0 +1,11 @@
+{
+  "name": "research-navigator-m1",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "//local": "스크립트 이름을 'dev'로 두면 `vercel dev`가 이것을 개발 서버로 여겨 자기 자신을 재귀 호출한다.",
+    "local": "LOCAL_DEV=1 LOCAL_RESEARCH_DASHBOARD=1 vercel dev --listen 3100"
+  }
+}
